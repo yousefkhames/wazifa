@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>وظيفة · Wazifa — job application tracker</title>
+<meta name="description" content="Wazifa: a private, offline job application tracker with pipeline board, follow-up reminders, notes and insights. Arabic and English.">
+<meta name="theme-color" content="#1b2a41">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i="skip">تخطي إلى المحتوى</a>
+<header class="top">
+  <div class="brand"><img src="assets/logo.svg" alt="" width="40" height="40"><div><h1 id="appname">وظيفة</h1><p id="tagline"></p></div></div>
+  <div class="top-actions">
+    <button id="badge" class="badge-btn" hidden></button>
+    <button id="langBtn" class="ghost" aria-label="Language">EN</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs" role="tablist"></nav>
+<main id="main" tabindex="-1"></main>
+<button id="fab" class="fab" aria-label="New application"><span aria-hidden="true">+</span><b id="fabLabel"></b></button>
+<div id="modalRoot"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<footer id="foot"></footer>
+<script src="logic.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
