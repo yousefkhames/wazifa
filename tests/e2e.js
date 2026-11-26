@@ -97,15 +97,29 @@ async function main() {
     await ev(`(()=>{const dt=new DataTransfer();const c=document.querySelector('.card[data-id="${id}"]');c.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const col=document.querySelector('.col.st-interview');col.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}));col.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));})()`);
     await waitFor(`!!document.querySelector('.col.st-interview .card[data-id="${id}"]')`, 'dropped');
   });
+  await step('interview date shows as a chip and in the upcoming interviews list', async () => {
+    ok(await count('.card .chip.iv') >= 1, 'interview chip on card'); await click('#tab-follow'); await waitFor("!!document.querySelector('#ivGroup')", 'iv group'); eq(await count('#ivGroup .fu-item'), 1); await click('#tab-pipeline');
+  });
+  await step('duplicate creates a fresh wishlist copy and opens it', async () => {
+    const n = await ev('__wazifa.state.apps.length'); await click('.card .co'); await waitFor("!!document.querySelector('#dupBtn')", 'editor'); await click('#dupBtn');
+    await waitFor(`__wazifa.state.apps.length===${n + 1}`, 'dup'); await waitFor("!!document.querySelector('#appForm')", 'editor open for the copy');
+    eq(await ev('__wazifa.state.apps[0].stage'), 'wishlist'); await click('#mClose');
+  });
+  await step('focus returns to the opener when the editor closes; Tab stays inside the dialog', async () => {
+    await ev("document.querySelector('.card').focus()"); const id = await ev('document.activeElement.dataset.id'); await ev('document.activeElement.click()'); await waitFor("!!document.querySelector('.sheet')", 'open');
+    await ev("document.querySelector('.sheet footer #saveBtn').focus()"); await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    ok(await ev("document.querySelector('.sheet').contains(document.activeElement)"), 'focus trapped');
+    await click('#mClose'); eq(await ev('document.activeElement.dataset.id'), id, 'focus restored');
+  });
   await step('search + priority filter + hide closed', async () => {
     await setVal('#q', 'nile'); await waitFor("document.querySelectorAll('.card').length===1", 'search'); await setVal('#q', 'zzzz'); await waitFor("!!document.querySelector('.noresult')", 'no result');
-    await setVal('#q', ''); await waitFor("document.querySelectorAll('.card').length>=9", 'cleared');
+    await setVal('#q', ''); await waitFor("document.querySelectorAll('.card').length>=10", 'cleared');
     await setVal('#qp', '3'); await waitFor("[...document.querySelectorAll('.card .prio')].every(p=>p.classList.contains('p3'))", 'p3 only'); await setVal('#qp', 'all');
     await ev("document.querySelector('#hideClosed').click()"); await waitFor("document.querySelectorAll('.col').length===5", '5 columns'); await ev("document.querySelector('#hideClosed').click()");
     await waitFor("document.querySelectorAll('.col').length===7", '7 columns');
   });
   await step('list view with stage select', async () => {
-    await click('#view-list'); await waitFor("document.querySelectorAll('.row').length>=9", 'rows'); const id = await ev("document.querySelector('.row').dataset.id");
+    await click('#view-list'); await waitFor("document.querySelectorAll('.row').length>=10", 'rows'); const id = await ev("document.querySelector('.row').dataset.id");
     await setVal(`.row[data-id="${id}"] .stage-sel`, 'offer'); await waitFor(`__wazifa.state.apps.find(a=>a.id==='${id}').stage==='offer'`, 'offer'); await click('#view-board');
   });
   await step('insights show KPIs, funnel and weekly chart', async () => {
@@ -121,24 +135,27 @@ async function main() {
   await step('settings: follow-up days and goal persist', async () => {
     await setVal('#setFollow', '10'); await setVal('#setGoal', '4'); await go(URL0); eq(await ev('__wazifa.state.settings.followDays'), 10); eq(await ev('__wazifa.state.settings.goal'), 4);
   });
-  await step('state survives reload (localStorage)', async () => { eq(await ev('__wazifa.state.apps.length'), 9); eq(await ev('__wazifa.state.settings.lang'), 'en'); });
+  await step('service worker registers on localhost (offline shell)', async () => {
+    await waitFor("navigator.serviceWorker.getRegistration().then(r=>!!r)", 'sw registered', 6000);
+  });
+  await step('state survives reload (localStorage)', async () => { eq(await ev('__wazifa.state.apps.length'), 10); eq(await ev('__wazifa.state.settings.lang'), 'en'); });
   await step('exports generate valid JSON, CSV and ICS blobs', async () => {
     await ev(`window.__blobs=[];const oc=URL.createObjectURL.bind(URL);URL.createObjectURL=(b)=>{window.__blobs.push(b);return oc(b)};HTMLAnchorElement.prototype.click=function(){}; true`);
     await click('#tab-settings'); await click('#expJson'); await click('#expCsv'); await click('#expIcs');
     const r = await ev(`(async()=>{const out=[];for(const b of window.__blobs){out.push({t:b.type,s:await b.text()})}return out})()`);
-    eq(r.length, 3); const j = JSON.parse(r[0].s); eq(j.apps.length, 9); ok(r[1].s.includes('company,role,stage')); ok(r[2].s.includes('BEGIN:VCALENDAR') && r[2].s.includes('SUMMARY:'));
+    eq(r.length, 3); const j = JSON.parse(r[0].s); eq(j.apps.length, 10); ok(r[1].s.includes('company,role,stage')); ok(r[2].s.includes('BEGIN:VCALENDAR') && r[2].s.includes('SUMMARY:'));
   });
   await step('import: bad file rejected, good file merged', async () => {
     const f = path.join(os.tmpdir(), 'wz-import.json'); fs.writeFileSync(f, JSON.stringify({ apps: [{ id: 'imp1', company: 'Imported Co', role: 'Analyst', stage: 'applied' }, { company: '' }] }));
     const bad = path.join(os.tmpdir(), 'wz-bad.json'); fs.writeFileSync(bad, 'not json');
     const doc = await send('DOM.getDocument'); const n = await send('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '#importFile' });
-    await send('DOM.setFileInputFiles', { files: [bad], nodeId: n.result.nodeId }); await waitFor("document.querySelector('#toast').textContent.includes('not valid')", 'bad toast'); eq(await ev('__wazifa.state.apps.length'), 9);
-    await send('DOM.setFileInputFiles', { files: [f], nodeId: n.result.nodeId }); await waitFor("__wazifa.state.apps.length===10", 'merged');
+    await send('DOM.setFileInputFiles', { files: [bad], nodeId: n.result.nodeId }); await waitFor("document.querySelector('#toast').textContent.includes('not valid')", 'bad toast'); eq(await ev('__wazifa.state.apps.length'), 10);
+    await send('DOM.setFileInputFiles', { files: [f], nodeId: n.result.nodeId }); await waitFor("__wazifa.state.apps.length===11", 'merged');
     ok(await ev("__wazifa.state.apps.some(a=>a.company==='Imported Co')"));
   });
   await step('delete with undo restores the application', async () => {
     await click('#tab-pipeline'); await click('.card[data-id="imp1"]'); await waitFor("!!document.querySelector('#delBtn')", 'editor'); await ev('window.confirm=()=>true'); await click('#delBtn');
-    await waitFor("__wazifa.state.apps.length===9", 'deleted'); await click('#toast .linkbtn'); await waitFor("__wazifa.state.apps.length===10", 'undo');
+    await waitFor("__wazifa.state.apps.length===10", 'deleted'); await click('#toast .linkbtn'); await waitFor("__wazifa.state.apps.length===11", 'undo');
   });
   await step('Escape closes the editor', async () => { await click('.card[data-id="imp1"]'); await waitFor("!!document.querySelector('#appForm')", 'open'); await ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); await waitFor("!document.querySelector('#appForm')", 'closed'); });
   await step('corrupted localStorage does not crash the app', async () => {

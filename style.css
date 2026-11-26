@@ -195,3 +195,7 @@ input[aria-invalid=true]{border-color:var(--bad)!important}
 .sn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:0 12px;min-height:38px;font-size:.82rem;font-weight:600;white-space:nowrap}
 .sn b{background:var(--ink);color:var(--paper);border-radius:10px;min-width:20px;text-align:center;font-size:.72rem;padding:0 5px}
 @media (min-width:760px){.stagenav{display:none}.col{flex:1 0 168px}}
+.iv{background:color-mix(in srgb,var(--s-interview) 16%,var(--card));color:var(--s-interview);border-color:var(--s-interview)}
+:root[data-theme=dark] .iv{color:#c9b2ff}
+.g-iv h2{color:var(--s-interview)}
+@media (max-width:759px){.toast{bottom:150px}}

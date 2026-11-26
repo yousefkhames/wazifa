@@ -43,7 +43,7 @@
       id: clean(input.id, 40) || uid(), company, role,
       location: clean(input.location, 80), url: safeUrl(input.url), salary: clean(input.salary, 60),
       source: clean(input.source, 60), stage, priority,
-      appliedOn: ap, followUp: CLOSED.includes(stage) ? null : fu,
+      appliedOn: ap, interviewOn: parse(input.interviewOn) ? input.interviewOn : null, followUp: CLOSED.includes(stage) ? null : fu,
       contactName: clean(input.contactName, 80), contactEmail: clean(input.contactEmail, 120),
       notes: Array.isArray(input.notes) ? input.notes.slice(0, 200).map((n) => ({ id: clean(n.id, 40) || uid(), at: parse(n.at) ? n.at : today, text: clean(n.text, 2000) })).filter((n) => n.text) : [],
       tasks: Array.isArray(input.tasks) ? input.tasks.slice(0, 100).map((t) => ({ id: clean(t.id, 40) || uid(), text: clean(t.text, 200), done: !!t.done })).filter((t) => t.text) : [],
@@ -96,6 +96,15 @@
     const from = a.followUp && diffDays(today, a.followUp) > 0 ? a.followUp : today;
     a.followUp = addDays(from, days);
     return a;
+  }
+
+  function upcomingInterviews(apps, today, days) {
+    const lim = days == null ? 14 : days;
+    return apps.filter((a) => a.interviewOn && !L_CLOSED(a) && diffDays(today, a.interviewOn) >= 0 && diffDays(today, a.interviewOn) <= lim).sort((x, y) => x.interviewOn.localeCompare(y.interviewOn));
+  }
+  function L_CLOSED(a) { return CLOSED.includes(a.stage); }
+  function duplicateApp(app, today) {
+    return makeApp({ company: app.company, role: app.role, location: app.location, url: app.url, salary: app.salary, source: app.source, priority: app.priority, contactName: app.contactName, contactEmail: app.contactEmail, stage: 'wishlist' }, today);
   }
 
   function filterApps(apps, q) {
@@ -159,20 +168,25 @@
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function toCSV(apps) {
-    const head = ['company', 'role', 'stage', 'priority', 'location', 'salary', 'source', 'url', 'applied_on', 'follow_up', 'contact', 'contact_email', 'notes'];
-    const rows = apps.map((a) => [a.company, a.role, a.stage, a.priority, a.location, a.salary, a.source, a.url, a.appliedOn || '', a.followUp || '', a.contactName, a.contactEmail, a.notes.map((n) => n.at + ': ' + n.text).join(' | ')]);
+    const head = ['company', 'role', 'stage', 'priority', 'location', 'salary', 'source', 'url', 'applied_on', 'interview_on', 'follow_up', 'contact', 'contact_email', 'notes'];
+    const rows = apps.map((a) => [a.company, a.role, a.stage, a.priority, a.location, a.salary, a.source, a.url, a.appliedOn || '', a.interviewOn || '', a.followUp || '', a.contactName, a.contactEmail, a.notes.map((n) => n.at + ': ' + n.text).join(' | ')]);
     return '\ufeff' + [head].concat(rows).map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
   }
 
   function icsEscape(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
   function fold(line) { const out = []; while (line.length > 74) { out.push(line.slice(0, 74)); line = ' ' + line.slice(74); } out.push(line); return out.join('\r\n'); }
-  function toICS(apps, label) {
+  function toICS(apps, label, interviewLabel) {
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wazifa//Follow-ups//EN', 'CALSCALE:GREGORIAN'];
     apps.filter((a) => a.followUp && !CLOSED.includes(a.stage)).forEach((a) => {
       const d = a.followUp.replace(/-/g, ''), e = addDays(a.followUp, 1).replace(/-/g, '');
       lines.push('BEGIN:VEVENT', 'UID:' + a.id + '-followup@wazifa', 'DTSTAMP:' + d + 'T080000Z', 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + e,
         fold('SUMMARY:' + icsEscape((label || 'Follow up') + ': ' + a.company + ' - ' + a.role)),
         fold('DESCRIPTION:' + icsEscape([a.stage, a.contactName, a.contactEmail, a.url].filter(Boolean).join(' | '))), 'END:VEVENT');
+    });
+    apps.filter((a) => a.interviewOn && !CLOSED.includes(a.stage)).forEach((a) => {
+      const d = a.interviewOn.replace(/-/g, ''), e = addDays(a.interviewOn, 1).replace(/-/g, '');
+      lines.push('BEGIN:VEVENT', 'UID:' + a.id + '-interview@wazifa', 'DTSTAMP:' + d + 'T080000Z', 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + e,
+        fold('SUMMARY:' + icsEscape((interviewLabel || 'Interview') + ': ' + a.company + ' - ' + a.role)), 'END:VEVENT');
     });
     lines.push('END:VCALENDAR');
     return lines.join('\r\n') + '\r\n';
@@ -194,6 +208,6 @@
     return Array.from(map.values());
   }
 
-  const api = { STAGES, CLOSED, iso, parse, addDays, diffDays, weekStart, uid, makeApp, moveStage, bucket, followUps, markFollowedUp, snooze, filterApps, sortApps, stats, toCSV, toICS, parseImport, mergeApps, safeUrl };
+  const api = { STAGES, CLOSED, iso, parse, addDays, diffDays, weekStart, uid, makeApp, moveStage, upcomingInterviews, duplicateApp, bucket, followUps, markFollowedUp, snooze, filterApps, sortApps, stats, toCSV, toICS, parseImport, mergeApps, safeUrl };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WazifaLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

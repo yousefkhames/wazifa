@@ -110,3 +110,20 @@ test('round trip export -> import keeps data', () => {
   const r = L.parseImport(JSON.stringify({ apps: [a] }), T);
   assert.deepEqual(r.apps[0], a);
 });
+test('upcoming interviews: window, order, closed excluded', () => {
+  const list = [mk({ company: 'A', stage: 'interview', interviewOn: '2026-12-02' }), mk({ company: 'B', stage: 'interview', interviewOn: '2026-11-27' }), mk({ company: 'C', stage: 'interview', interviewOn: '2026-11-20' }), mk({ company: 'D', stage: 'interview', interviewOn: '2027-02-01' }), mk({ company: 'E', stage: 'rejected', interviewOn: '2026-11-28' })];
+  assert.deepEqual(L.upcomingInterviews(list, T).map((a) => a.company), ['B', 'A']);
+  assert.equal(L.upcomingInterviews(list, T, 90).length, 3);
+  assert.equal(mk({ interviewOn: '2026-99-99' }).interviewOn, null);
+});
+test('ICS includes interview events and CSV has interview column', () => {
+  const a = mk({ id: 'iv', company: 'Z', stage: 'interview', interviewOn: '2026-12-02' });
+  const ics = L.toICS([a], 'Follow up', 'Interview');
+  assert.ok(ics.includes('SUMMARY:Interview: Z - Dev')); assert.ok(ics.includes('DTSTART;VALUE=DATE:20261202'));
+  assert.ok(L.toCSV([a]).includes('interview_on')); assert.ok(L.toCSV([a]).includes('2026-12-02'));
+});
+test('duplicateApp copies basics but resets progress', () => {
+  const a = L.moveStage(mk({ location: 'Cairo', priority: 3, notes: [{ at: T, text: 'secret' }], interviewOn: '2026-12-02' }), 'interview', T, { followDays: 7 });
+  const d = L.duplicateApp(a, T);
+  assert.equal(d.stage, 'wishlist'); assert.equal(d.location, 'Cairo'); assert.equal(d.priority, 3); assert.equal(d.notes.length, 0); assert.equal(d.followUp, null); assert.equal(d.interviewOn, null); assert.notEqual(d.id, a.id);
+});

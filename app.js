@@ -92,6 +92,10 @@
     const label = b === 'overdue' ? tf('days_late', num(-d)) : b === 'today' ? t('due_today') : fmtDate(a.followUp);
     return h('span', { class: 'chip fu-' + b, title: t('follow_up') + ': ' + fmtDateFull(a.followUp) }, h('span', { 'aria-hidden': 'true', text: '◷ ' }), label);
   }
+  function ivChip(a) {
+    if (!a.interviewOn || L.CLOSED.includes(a.stage)) return null; const d = L.diffDays(today(), a.interviewOn); if (d < 0) return null;
+    return h('span', { class: 'chip iv', title: t('interview_on') + ': ' + fmtDateFull(a.interviewOn) }, h('span', { 'aria-hidden': 'true', text: '★ ' }), d === 0 ? t('due_today') : fmtDate(a.interviewOn));
+  }
   function prio(a) { return h('span', { class: 'prio p' + a.priority, title: t('p' + a.priority), 'aria-label': t('p' + a.priority) }, '★'.repeat(a.priority)); }
   function commit(next, msg) {
     state.apps = state.apps.map((a) => (a.id === next.id ? next : a)); save(); render(); if (msg) toast(msg);
@@ -111,7 +115,7 @@
       ondragend: () => el.classList.remove('drag') },
       h('div', { class: 'card-top' }, h('strong', { class: 'co', text: a.company }), prio(a)),
       h('div', { class: 'role', text: a.role }),
-      h('div', { class: 'meta' }, a.location ? h('span', { class: 'loc', text: a.location }) : null, fuChip(a)),
+      h('div', { class: 'meta' }, a.location ? h('span', { class: 'loc', text: a.location }) : null, ivChip(a), fuChip(a)),
       nx ? h('button', { class: 'adv', onclick: () => moveApp(a.id, nx), 'aria-label': t('next_stage') + ': ' + stageName(nx) }, h('span', { 'aria-hidden': 'true', text: state.settings.lang === 'ar' ? '←' : '→' }), ' ' + stageName(nx)) : null);
     return el;
   }
@@ -172,8 +176,11 @@
   /* ---------- follow-ups ---------- */
   function followView(main) {
     const fu = L.followUps(state.apps, today());
-    const total = fu.overdue.length + fu.today.length + fu.week.length + fu.later.length;
+    const ivs = L.upcomingInterviews(state.apps, today());
+    const total = fu.overdue.length + fu.today.length + fu.week.length + fu.later.length + ivs.length;
     if (!total) { main.append(h('div', { class: 'empty' }, h('div', { class: 'big', 'aria-hidden': 'true', text: '✓' }), h('h2', { text: t('fu_none') }))); return; }
+    if (ivs.length) main.append(h('section', { class: 'fu-group g-iv', id: 'ivGroup' }, h('h2', null, t('fu_interviews'), ' ', h('b', { class: 'count', text: num(ivs.length) })),
+      ivs.map((a) => h('article', { class: 'fu-item st-' + a.stage, 'data-id': a.id }, h('button', { class: 'fu-main', onclick: () => openEditor(a.id) }, h('strong', { text: a.company }), h('span', { class: 'role', text: a.role }), h('span', { class: 'meta' }, ivChip(a)))))));
     [['overdue', 'fu_overdue'], ['today', 'fu_today'], ['week', 'fu_week'], ['later', 'fu_later']].forEach(([k, label]) => {
       if (!fu[k].length) return;
       main.append(h('section', { class: 'fu-group g-' + k, 'data-group': k }, h('h2', null, t(label), ' ', h('b', { class: 'count', text: num(fu[k].length) })),
@@ -234,7 +241,7 @@
       h('div', { class: 'btn-col' },
         h('button', { id: 'expJson', onclick: () => download('wazifa-backup-' + today() + '.json', JSON.stringify({ app: 'wazifa', version: 1, exportedAt: today(), settings: state.settings, apps: state.apps }, null, 2), 'application/json'), text: t('export_json') }),
         h('button', { id: 'expCsv', onclick: () => download('wazifa-' + today() + '.csv', L.toCSV(state.apps), 'text/csv;charset=utf-8'), text: t('export_csv') }),
-        h('button', { id: 'expIcs', onclick: () => download('wazifa-followups.ics', L.toICS(state.apps, t('follow_up')), 'text/calendar;charset=utf-8'), text: t('export_ics') }),
+        h('button', { id: 'expIcs', onclick: () => download('wazifa-followups.ics', L.toICS(state.apps, t('follow_up'), t('ev_interview')), 'text/calendar;charset=utf-8'), text: t('export_ics') }),
         h('button', { id: 'impBtn', onclick: () => file.click(), text: t('import') }), file,
         h('button', { id: 'printBtn', onclick: () => window.print(), text: t('print') }),
         h('button', { id: 'loadDemo2', onclick: loadDemo, text: t('load_demo') }),
@@ -244,14 +251,15 @@
   /* ---------- editor ---------- */
   function openEditor(id) {
     const existing = id ? state.apps.find((a) => a.id === id) : null;
+    state.opener = document.activeElement;
     state.modal = { isNew: !existing, draft: existing ? JSON.parse(JSON.stringify(existing)) : { stage: 'wishlist', priority: 2, notes: [], tasks: [], history: [] } };
     renderModal(); const f = $('#f-company'); if (f && !existing) f.focus();
   }
-  function closeModal() { state.modal = null; $('#modalRoot').textContent = ''; document.body.classList.remove('lock'); }
+  function closeModal() { state.modal = null; $('#modalRoot').textContent = ''; document.body.classList.remove('lock'); const o = state.opener; state.opener = null; if (o && o.isConnected && o.focus) o.focus(); }
   function syncDraft() {
     const m = state.modal; if (!m) return; const d = m.draft, v = (i) => { const el = $('#f-' + i); return el ? el.value : d[i]; };
     ['company', 'role', 'location', 'url', 'salary', 'source', 'contactName', 'contactEmail'].forEach((k) => { d[k] = v(k); });
-    d.appliedOn = v('appliedOn') || null; d.followUp = v('followUp') || null; d.priority = Number(v('priority')) || 2;
+    d.appliedOn = v('appliedOn') || null; d.interviewOn = v('interviewOn') || null; d.followUp = v('followUp') || null; d.priority = Number(v('priority')) || 2;
   }
   function renderModal() {
     const m = state.modal; if (!m) return; const d = m.draft; const root = $('#modalRoot'); root.textContent = ''; document.body.classList.add('lock');
@@ -265,7 +273,8 @@
       field('url', t('url'), { type: 'text', inputmode: 'url', dir: 'ltr', maxlength: 500, placeholder: 'https://…' }),
       h('div', { class: 'grid2' }, field('source', t('source'), { maxlength: 60 }),
         h('label', { class: 'fld' }, h('span', { text: t('priority') }), h('select', { id: 'f-priority' }, [1, 2, 3].map((p) => h('option', { value: String(p), selected: d.priority === p, text: '★'.repeat(p) + ' ' + t('p' + p) }))))),
-      h('div', { class: 'grid2' }, field('appliedOn', t('applied_on'), { type: 'date' }), field('followUp', t('follow_up'), { type: 'date', disabled: L.CLOSED.includes(d.stage) })),
+      h('div', { class: 'grid2' }, field('appliedOn', t('applied_on'), { type: 'date' }), field('interviewOn', t('interview_on'), { type: 'date' })),
+      h('div', { class: 'grid2' }, field('followUp', t('follow_up'), { type: 'date', disabled: L.CLOSED.includes(d.stage) })),
       h('div', { class: 'grid2' }, field('contactName', t('contact'), { maxlength: 80 }), field('contactEmail', t('contact_email'), { type: 'email', dir: 'ltr', maxlength: 120 })),
       err);
     const extras = [];
@@ -289,7 +298,8 @@
     const dlg = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mTitle' },
       h('header', null, h('h2', { id: 'mTitle', text: m.isNew ? t('new_app') : t('details') }), h('button', { class: 'x big', id: 'mClose', 'aria-label': t('close'), onclick: closeModal, text: '×' })),
       h('div', { class: 'sheet-body' }, form, links.length ? h('div', { class: 'links' }, links) : null, extras),
-      h('footer', null, !m.isNew ? h('button', { class: 'danger', id: 'delBtn', type: 'button', onclick: () => { if (confirm(t('confirm_delete'))) deleteApp(d.id); }, text: t('delete') }) : h('span'),
+      h('footer', null, !m.isNew ? h('div', { class: 'btn-row' }, h('button', { class: 'danger', id: 'delBtn', type: 'button', onclick: () => { if (confirm(t('confirm_delete'))) deleteApp(d.id); }, text: t('delete') }),
+        h('button', { id: 'dupBtn', type: 'button', onclick: () => { const c = L.duplicateApp(d, today()); state.apps.unshift(c); save(); closeModal(); render(); openEditor(c.id); }, text: t('duplicate') })) : h('span'),
         h('div', { class: 'btn-row' }, h('button', { type: 'button', id: 'cancelBtn', onclick: closeModal, text: t('cancel') }), h('button', { class: 'primary', id: 'saveBtn', type: 'button', onclick: saveEditor, text: t('save') }))));
     const scrim = h('div', { class: 'scrim', onmousedown: (e) => { if (e.target === scrim) closeModal(); } }, dlg);
     root.append(scrim);
@@ -323,7 +333,7 @@
     const T = today(), a = (n) => L.addDays(T, n);
     const mk = (o) => L.makeApp(o, T);
     const demo = [
-      mk({ company: 'Nile Pay', role: 'Frontend Developer', location: 'Cairo · Hybrid', salary: '25–32k EGP', source: 'LinkedIn', stage: 'interview', priority: 3, appliedOn: a(-16), followUp: a(1), contactName: 'Mariam S.', contactEmail: 'talent@example.com', url: 'https://example.com/jobs/frontend',
+      mk({ company: 'Nile Pay', role: 'Frontend Developer', location: 'Cairo · Hybrid', salary: '25–32k EGP', source: 'LinkedIn', stage: 'interview', priority: 3, appliedOn: a(-16), interviewOn: a(2), followUp: a(1), contactName: 'Mariam S.', contactEmail: 'talent@example.com', url: 'https://example.com/jobs/frontend',
         history: [{ stage: 'wishlist', at: a(-18) }, { stage: 'applied', at: a(-16) }, { stage: 'screening', at: a(-10) }, { stage: 'interview', at: a(-3) }],
         notes: [{ at: a(-3), text: 'Technical round with the team lead. Asked about React state and accessibility.' }, { at: a(-10), text: 'Phone screen went well, 20 minutes.' }], tasks: [{ text: 'Review system design notes', done: true }, { text: 'Prepare questions about the team', done: false }] }),
       mk({ company: 'Delta Soft', role: 'Junior Backend Engineer', location: 'Alexandria', source: 'Friend referral', stage: 'applied', priority: 2, appliedOn: a(-9), followUp: a(-2), history: [{ stage: 'applied', at: a(-9) }], notes: [{ at: a(-9), text: 'Referred by Omar. Sent CV to HR.' }] }),
@@ -345,9 +355,20 @@
     $('#fab').hidden = state.tab === 'settings';
   }
 
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.modal) closeModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (!state.modal) return;
+    if (e.key === 'Escape') { closeModal(); return; }
+    if (e.key === 'Tab') { // keep focus inside the dialog
+      const f = [...document.querySelectorAll('.sheet button:not([disabled]),.sheet input:not([disabled]),.sheet select,.sheet a[href]')].filter((x) => x.offsetParent !== null);
+      if (!f.length) return; const first = f[0], last = f[f.length - 1];
+      if (!document.querySelector('.sheet').contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
   $('#langBtn').addEventListener('click', () => { state.settings.lang = state.settings.lang === 'ar' ? 'en' : 'ar'; save(); render(); if (state.modal) renderModal(); });
   $('#fab').addEventListener('click', () => openEditor(null));
   load(); render();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.__wazifa = { state, today };
 })();
