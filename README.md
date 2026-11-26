@@ -8,6 +8,15 @@
 
 ---
 
+## Screenshots
+
+Captured from the live site (https://yousefkhames.github.io/wazifa/).
+
+<p>
+  <img src="docs/screenshots/live-desktop.png" alt="wazifa desktop view" width="640">
+  <img src="docs/screenshots/live-mobile.png" alt="wazifa mobile view" width="200">
+</p>
+
 ## Why
 
 Job hunting turns into a pile of tabs, half-remembered emails and "I should follow up with them" thoughts. Wazifa keeps every application in one place, tells you who to chase today, and shows whether your search is actually moving. No account, no server, no tracking. Your data stays in your browser.
