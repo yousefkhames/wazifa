@@ -113,9 +113,9 @@
       onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); openEditor(a.id); } },
       ondragstart: (e) => { e.dataTransfer.setData('text/plain', a.id); e.dataTransfer.effectAllowed = 'move'; el.classList.add('drag'); },
       ondragend: () => el.classList.remove('drag') },
-      h('div', { class: 'card-top' }, h('strong', { class: 'co', text: a.company }), prio(a)),
-      h('div', { class: 'role', text: a.role }),
-      h('div', { class: 'meta' }, a.location ? h('span', { class: 'loc', text: a.location }) : null, ivChip(a), fuChip(a)),
+      h('div', { class: 'card-top' }, h('strong', { class: 'co', dir: 'auto', text: a.company }), prio(a)),
+      h('div', { class: 'role', dir: 'auto', text: a.role }),
+      h('div', { class: 'meta' }, a.location ? h('span', { class: 'loc', dir: 'auto', text: a.location }) : null, ivChip(a), fuChip(a)),
       nx ? h('button', { class: 'adv', onclick: () => moveApp(a.id, nx), 'aria-label': t('next_stage') + ': ' + stageName(nx) }, h('span', { 'aria-hidden': 'true', text: state.settings.lang === 'ar' ? '←' : '→' }), ' ' + stageName(nx)) : null);
     return el;
   }
@@ -153,7 +153,7 @@
   }
   function list(apps) {
     return h('div', { class: 'rows', id: 'rows' }, apps.map((a) => h('article', { class: 'row st-' + a.stage, 'data-id': a.id },
-      h('button', { class: 'row-main', onclick: () => openEditor(a.id) }, h('strong', { text: a.company }), h('span', { class: 'role', text: a.role }), h('span', { class: 'meta' }, prio(a), fuChip(a))),
+      h('button', { class: 'row-main', onclick: () => openEditor(a.id) }, h('strong', { dir: 'auto', text: a.company }), h('span', { class: 'role', dir: 'auto', text: a.role }), h('span', { class: 'meta' }, prio(a), fuChip(a))),
       h('select', { class: 'stage-sel', 'aria-label': t('move_to') + ' · ' + a.company, onchange: (e) => moveApp(a.id, e.target.value) },
         L.STAGES.map((s) => h('option', { value: s, selected: s === a.stage, text: stageName(s) }))))));
   }
@@ -180,12 +180,12 @@
     const total = fu.overdue.length + fu.today.length + fu.week.length + fu.later.length + ivs.length;
     if (!total) { main.append(h('div', { class: 'empty' }, h('div', { class: 'big', 'aria-hidden': 'true', text: '✓' }), h('h2', { text: t('fu_none') }))); return; }
     if (ivs.length) main.append(h('section', { class: 'fu-group g-iv', id: 'ivGroup' }, h('h2', null, t('fu_interviews'), ' ', h('b', { class: 'count', text: num(ivs.length) })),
-      ivs.map((a) => h('article', { class: 'fu-item st-' + a.stage, 'data-id': a.id }, h('button', { class: 'fu-main', onclick: () => openEditor(a.id) }, h('strong', { text: a.company }), h('span', { class: 'role', text: a.role }), h('span', { class: 'meta' }, ivChip(a)))))));
+      ivs.map((a) => h('article', { class: 'fu-item st-' + a.stage, 'data-id': a.id }, h('button', { class: 'fu-main', onclick: () => openEditor(a.id) }, h('strong', { dir: 'auto', text: a.company }), h('span', { class: 'role', dir: 'auto', text: a.role }), h('span', { class: 'meta' }, ivChip(a)))))));
     [['overdue', 'fu_overdue'], ['today', 'fu_today'], ['week', 'fu_week'], ['later', 'fu_later']].forEach(([k, label]) => {
       if (!fu[k].length) return;
       main.append(h('section', { class: 'fu-group g-' + k, 'data-group': k }, h('h2', null, t(label), ' ', h('b', { class: 'count', text: num(fu[k].length) })),
         fu[k].map((a) => h('article', { class: 'fu-item st-' + a.stage, 'data-id': a.id },
-          h('button', { class: 'fu-main', onclick: () => openEditor(a.id) }, h('strong', { text: a.company }), h('span', { class: 'role', text: a.role }), h('span', { class: 'meta' }, h('span', { class: 'stg', text: stageName(a.stage) }), fuChip(a))),
+          h('button', { class: 'fu-main', onclick: () => openEditor(a.id) }, h('strong', { dir: 'auto', text: a.company }), h('span', { class: 'role', dir: 'auto', text: a.role }), h('span', { class: 'meta' }, h('span', { class: 'stg', text: stageName(a.stage) }), fuChip(a))),
           h('div', { class: 'fu-actions' },
             h('button', { class: 'ok', 'data-act': 'done', onclick: () => { commit(L.markFollowedUp(a, today(), 0, t('fu_note')), t('fu_logged')); } }, '✓ ' + t('fu_done')),
             h('button', { 'data-act': 's3', onclick: () => commit(L.snooze(a, today(), 3)), text: t('fu_snooze3') }),
@@ -263,7 +263,7 @@
   }
   function renderModal() {
     const m = state.modal; if (!m) return; const d = m.draft; const root = $('#modalRoot'); root.textContent = ''; document.body.classList.add('lock');
-    const field = (key, label, attrs) => h('label', { class: 'fld' }, h('span', { text: label }), h('input', Object.assign({ id: 'f-' + key, value: d[key] || '' }, attrs || {})));
+    const field = (key, label, attrs) => h('label', { class: 'fld' }, h('span', { text: label }), h('input', Object.assign({ id: 'f-' + key, value: d[key] || '', dir: 'auto' }, attrs || {})));
     const err = h('p', { class: 'err', id: 'formErr', role: 'alert', hidden: true, text: t('required') });
     const form = h('form', { id: 'appForm', novalidate: true, onsubmit: (e) => { e.preventDefault(); saveEditor(); } },
       h('div', { class: 'grid2' }, field('company', t('company'), { required: true, maxlength: 80, autocomplete: 'off' }), field('role', t('role'), { required: true, maxlength: 100, autocomplete: 'off' })),
@@ -285,11 +285,11 @@
       const addTask = () => { const v = taskIn.value.trim(); if (!v) return; syncDraft(); d.tasks.push({ id: L.uid(), text: v.slice(0, 200), done: false }); renderModal(); const n = $('#taskIn'); if (n) n.focus(); };
       extras.push(
         h('section', { class: 'sub-sec' }, h('h3', { text: t('checklist') }), h('ul', { class: 'tasks', id: 'taskList' }, d.tasks.map((k) => h('li', null,
-          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.done, onchange: (e) => { k.done = e.target.checked; renderTasksOnly(); } }), h('span', { class: k.done ? 'done' : '', text: ' ' + k.text })),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: k.done, onchange: (e) => { k.done = e.target.checked; renderTasksOnly(); } }), h('span', { class: k.done ? 'done' : '', dir: 'auto', text: ' ' + k.text })),
           h('button', { type: 'button', class: 'x', 'aria-label': t('delete'), onclick: () => { syncDraft(); d.tasks = d.tasks.filter((z) => z.id !== k.id); renderModal(); }, text: '×' })))),
           h('div', { class: 'add-line' }, taskIn, h('button', { type: 'button', id: 'taskAdd', onclick: addTask, text: t('add_note_btn') }))),
         h('section', { class: 'sub-sec' }, h('h3', { text: t('notes') }), h('div', { class: 'add-line' }, noteIn, h('button', { type: 'button', id: 'noteAdd', onclick: addNote, text: t('add_note_btn') })),
-          h('ul', { class: 'notes', id: 'noteList' }, d.notes.map((n) => h('li', null, h('time', { text: fmtDateFull(n.at) }), h('p', { text: n.text }), h('button', { type: 'button', class: 'x', 'aria-label': t('delete'), onclick: () => { syncDraft(); d.notes = d.notes.filter((z) => z.id !== n.id); renderModal(); }, text: '×' }))))),
+          h('ul', { class: 'notes', id: 'noteList' }, d.notes.map((n) => h('li', null, h('time', { text: fmtDateFull(n.at) }), h('p', { dir: 'auto', text: n.text }), h('button', { type: 'button', class: 'x', 'aria-label': t('delete'), onclick: () => { syncDraft(); d.notes = d.notes.filter((z) => z.id !== n.id); renderModal(); }, text: '×' }))))),
         h('section', { class: 'sub-sec' }, h('h3', { text: t('history') }), h('ol', { class: 'timeline', id: 'timeline' }, d.history.map((x) => h('li', { class: 'st-' + x.stage }, h('b', { text: stageName(x.stage) }), h('time', { text: fmtDateFull(x.at) }))))));
     }
     const links = [];

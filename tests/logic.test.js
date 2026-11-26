@@ -127,3 +127,9 @@ test('duplicateApp copies basics but resets progress', () => {
   const d = L.duplicateApp(a, T);
   assert.equal(d.stage, 'wishlist'); assert.equal(d.location, 'Cairo'); assert.equal(d.priority, 3); assert.equal(d.notes.length, 0); assert.equal(d.followUp, null); assert.equal(d.interviewOn, null); assert.notEqual(d.id, a.id);
 });
+test('handles 5000 applications quickly', () => {
+  const big = Array.from({ length: 5000 }, (_, i) => mk({ company: 'Co' + i, role: 'R' + (i % 7), stage: L.STAGES[i % 7], followUp: L.addDays(T, (i % 30) - 10), priority: (i % 3) + 1 }));
+  const t0 = Date.now();
+  L.stats(big, T, 5); L.followUps(big, T); L.sortApps(L.filterApps(big, { text: 'co4' }), 'followup'); L.toCSV(big); L.toICS(big, 'F', 'I');
+  assert.ok(Date.now() - t0 < 1500, 'took ' + (Date.now() - t0) + 'ms');
+});

@@ -29,7 +29,7 @@ async function main() {
   const setVal = (sel, v) => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
   const count = (sel) => ev(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
   const txt = (sel) => ev(`(document.querySelector(${JSON.stringify(sel)})||{}).textContent||''`);
-  const shot = async (name) => { if (!SHOTS) return; const r = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, name), Buffer.from(r.result.data, 'base64')); };
+  const shot = async (name) => { if (!SHOTS) return; await ev("document.querySelector('#toast').hidden=true"); await sleep(150); const r = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, name), Buffer.from(r.result.data, 'base64')); };
   const viewport = (w, h, mobile) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: mobile ? 2 : 1, mobile: !!mobile });
   const go = async (u) => { await send('Page.navigate', { url: u }); await sleep(250); await waitFor("document.readyState==='complete' && !!document.querySelector('#main')", 'load'); };
   const step = async (name, fn) => { try { await fn(); pass++; console.log('  ok   ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + ' -> ' + e.message); } };
@@ -84,9 +84,8 @@ async function main() {
     await waitFor("!!document.querySelector('#taskList .done')", 'done style'); await click('#saveBtn'); await waitFor("!document.querySelector('#appForm')", 'closed');
     await click(`.card[data-id="${id}"]`); await waitFor("!!document.querySelector('#noteList')", 'reopen');
     eq(await count('#noteList li'), 1); ok((await txt('#noteList li p')).includes('Called recruiter')); eq(await count('#taskList .done'), 1); eq(await count('#timeline li'), 1);
-    await click('#mClose');
+    await shot('04-editor-ar.png'); await click('#mClose');
   });
-  await shot('04-editor-ar.png');
   await step('advance button moves a card to the next column', async () => {
     const before = await count('.col.st-screening .card'); const id = await ev("document.querySelector('.col.st-applied .card').dataset.id");
     await click(`.card[data-id="${id}"] .adv`); await waitFor(`document.querySelectorAll('.col.st-screening .card').length===${before + 1}`, 'moved');
@@ -166,8 +165,19 @@ async function main() {
 
   // mobile pass
   await viewport(390, 844, true); await go(URL0); await ev("localStorage.clear()"); await go(URL0);
+  await step('accessibility: every control has an accessible name', async () => {
+    await go(URL0); await ev("localStorage.clear()"); await go(URL0); await click('#loadDemo'); await waitFor("document.querySelectorAll('.card').length>0", 'cards');
+    const bad = await ev(`[...document.querySelectorAll('button,input,select,a[href]')].filter(e=>{if(e.type==='hidden'||e.hidden)return false;const n=(e.getAttribute('aria-label')||e.textContent||e.placeholder||'').trim();const lab=e.labels&&e.labels.length;return !n&&!lab}).map(e=>e.id||e.className||e.tagName)`);
+    ok(bad.length === 0, 'unnamed: ' + bad.join(','));
+  });
+  await step('performance: 600 imported applications render in under 1.5s', async () => {
+    const apps = Array.from({ length: 600 }, (_, i) => ({ id: 'p' + i, company: 'Company ' + i, role: 'Role ' + (i % 9), stage: ['wishlist', 'applied', 'screening', 'interview', 'offer', 'accepted', 'rejected'][i % 7], followUp: '2026-12-0' + (1 + (i % 8)) }));
+    const ms = await ev(`(()=>{localStorage.setItem('wazifa.v1',JSON.stringify({apps:${JSON.stringify(apps)},settings:{lang:'en'}}));return 1})()`); await go(URL0);
+    const t = await ev(`(()=>{const t0=performance.now();document.querySelector('#view-list').click();document.querySelector('#view-board').click();return performance.now()-t0})()`);
+    eq(await count('.card'), 600); ok(t < 1500, 'render ' + Math.round(t) + 'ms');
+  });
   await step('mobile: no horizontal page overflow, bottom tab bar visible', async () => {
-    await click('#loadDemo'); await waitFor("document.querySelectorAll('.card').length===8", 'cards');
+    await ev('localStorage.clear()'); await go(URL0); await click('#loadDemo'); await waitFor("document.querySelectorAll('.card').length===8", 'cards');
     ok(await ev('document.documentElement.scrollWidth<=window.innerWidth+1'), 'overflow x'); ok(await ev("getComputedStyle(document.querySelector('#tabs')).position==='fixed'"), 'fixed tabs');
   });
   await shot('07-mobile-board-en.png');
