@@ -64,6 +64,10 @@ async function main() {
     await click('.g-overdue .fu-item [data-act=s3]'); const now = await ev(`__wazifa.state.apps.find(a=>a.id==='${id}').followUp`);
     eq(now, '2026-11-29', 'snoozed from today (was ' + old + ')');
   });
+  await step('open an application with notes, tasks and timeline', async () => {
+    await click('#tab-pipeline'); await click('.col.st-interview .card'); await waitFor("!!document.querySelector('#timeline')", 'editor'); ok(await count('#noteList li') >= 1);
+    await ev("document.querySelector('.sheet-body').scrollTop=520"); await shot('04-editor-ar.png'); await click('#mClose');
+  });
   await step('add application: validation blocks empty form', async () => {
     await click('#tab-pipeline'); await click('#fab'); await waitFor("!!document.querySelector('#appForm')", 'form'); await click('#saveBtn');
     ok(await ev("!document.querySelector('#formErr').hidden"), 'error shown'); eq(await ev("document.querySelector('#f-company').getAttribute('aria-invalid')"), 'true');
@@ -84,7 +88,7 @@ async function main() {
     await waitFor("!!document.querySelector('#taskList .done')", 'done style'); await click('#saveBtn'); await waitFor("!document.querySelector('#appForm')", 'closed');
     await click(`.card[data-id="${id}"]`); await waitFor("!!document.querySelector('#noteList')", 'reopen');
     eq(await count('#noteList li'), 1); ok((await txt('#noteList li p')).includes('Called recruiter')); eq(await count('#taskList .done'), 1); eq(await count('#timeline li'), 1);
-    await shot('04-editor-ar.png'); await click('#mClose');
+    await click('#mClose');
   });
   await step('advance button moves a card to the next column', async () => {
     const before = await count('.col.st-screening .card'); const id = await ev("document.querySelector('.col.st-applied .card').dataset.id");
