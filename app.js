@@ -179,8 +179,6 @@
     const ivs = L.upcomingInterviews(state.apps, today());
     const total = fu.overdue.length + fu.today.length + fu.week.length + fu.later.length + ivs.length;
     if (!total) { main.append(h('div', { class: 'empty' }, h('div', { class: 'big', 'aria-hidden': 'true', text: '✓' }), h('h2', { text: t('fu_none') }))); return; }
-    if (ivs.length) main.append(h('section', { class: 'fu-group g-iv', id: 'ivGroup' }, h('h2', null, t('fu_interviews'), ' ', h('b', { class: 'count', text: num(ivs.length) })),
-      ivs.map((a) => h('article', { class: 'fu-item st-' + a.stage, 'data-id': a.id }, h('button', { class: 'fu-main', onclick: () => openEditor(a.id) }, h('strong', { dir: 'auto', text: a.company }), h('span', { class: 'role', dir: 'auto', text: a.role }), h('span', { class: 'meta' }, ivChip(a)))))));
     [['overdue', 'fu_overdue'], ['today', 'fu_today'], ['week', 'fu_week'], ['later', 'fu_later']].forEach(([k, label]) => {
       if (!fu[k].length) return;
       main.append(h('section', { class: 'fu-group g-' + k, 'data-group': k }, h('h2', null, t(label), ' ', h('b', { class: 'count', text: num(fu[k].length) })),
@@ -191,6 +189,8 @@
             h('button', { 'data-act': 's3', onclick: () => commit(L.snooze(a, today(), 3)), text: t('fu_snooze3') }),
             h('button', { 'data-act': 's7', onclick: () => commit(L.snooze(a, today(), 7)), text: t('fu_snooze7') }))))));
     });
+    if (ivs.length) main.append(h('section', { class: 'fu-group g-iv', id: 'ivGroup' }, h('h2', null, t('fu_interviews'), ' ', h('b', { class: 'count', text: num(ivs.length) })),
+      ivs.map((a) => h('article', { class: 'fu-item st-' + a.stage, 'data-id': a.id }, h('button', { class: 'fu-main', onclick: () => openEditor(a.id) }, h('strong', { dir: 'auto', text: a.company }), h('span', { class: 'role', dir: 'auto', text: a.role }), h('span', { class: 'meta' }, ivChip(a)))))));
   }
 
   /* ---------- insights ---------- */

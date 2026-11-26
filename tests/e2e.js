@@ -29,7 +29,7 @@ async function main() {
   const setVal = (sel, v) => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(v)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
   const count = (sel) => ev(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
   const txt = (sel) => ev(`(document.querySelector(${JSON.stringify(sel)})||{}).textContent||''`);
-  const shot = async (name) => { if (!SHOTS) return; await ev("document.querySelector('#toast').hidden=true"); await sleep(150); const r = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, name), Buffer.from(r.result.data, 'base64')); };
+  const shot = async (name) => { if (!SHOTS) return; await ev("document.querySelector('#toast').hidden=true"); await sleep(500); const r = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, name), Buffer.from(r.result.data, 'base64')); };
   const viewport = (w, h, mobile) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: mobile ? 2 : 1, mobile: !!mobile });
   const go = async (u) => { await send('Page.navigate', { url: u }); await sleep(250); await waitFor("document.readyState==='complete' && !!document.querySelector('#main')", 'load'); };
   const step = async (name, fn) => { try { await fn(); pass++; console.log('  ok   ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + ' -> ' + e.message); } };
