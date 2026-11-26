@@ -344,7 +344,9 @@
       mk({ company: 'Oasis Apps', role: 'Flutter Developer', location: 'Cairo', stage: 'applied', priority: 1, appliedOn: a(-1), followUp: a(6), history: [{ stage: 'applied', at: a(-1) }] }),
       mk({ company: 'Aswan Logistics', role: 'QA Engineer', location: 'Alexandria', stage: 'applied', priority: 2, appliedOn: a(-13), followUp: a(-5), history: [{ stage: 'applied', at: a(-13) }] }),
     ];
-    state.apps = L.mergeApps(state.apps, demo); save(); render(); toast(t('demo_loaded'));
+    const have = new Set(state.apps.map((x) => (x.company + '|' + x.role).toLowerCase()));
+    const fresh = demo.filter((x) => !have.has((x.company + '|' + x.role).toLowerCase()));
+    state.apps = L.mergeApps(state.apps, fresh); save(); render(); toast(t('demo_loaded'));
   }
 
   function render() {
