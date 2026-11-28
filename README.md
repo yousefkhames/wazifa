@@ -88,3 +88,10 @@ The end-to-end run drives Chrome over the DevTools protocol with no extra packag
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Demo / portfolio project
+
+Static GitHub Pages site. Data stays in your browser. Sample data is fictional and results are not professional, legal, medical or financial advice.
+
+By Yousef Khames · من تطوير يوسف خميس
